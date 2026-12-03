@@ -1,0 +1,12 @@
+{
+    "display_name": "Image Gen Helper",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Maikyy",
+    "version": "1.0.0",
+    "homePage": "https://github.com/maiky93/SillyTavern-ImageGenHelper",
+    "auto_update": false
+}
