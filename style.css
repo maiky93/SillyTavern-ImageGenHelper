@@ -583,10 +583,62 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.igh-edit-row.igh-sortable-row {
+    grid-template-columns: auto minmax(130px, 1fr) minmax(200px, 2fr) auto;
+}
+
 .igh-edit-row-actions {
     display: flex;
     align-items: center;
     gap: 4px;
+}
+
+.igh-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    align-self: stretch;
+    cursor: grab;
+    opacity: 0.48;
+    color: var(--SmartThemeBodyColor, #e8e8ee);
+    user-select: none;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease;
+}
+
+.igh-drag-handle:hover {
+    opacity: 0.95;
+}
+
+.igh-drag-handle:active {
+    cursor: grabbing;
+}
+
+.igh-sortable-row {
+    position: relative;
+}
+
+.igh-sortable-row.igh-dragging {
+    opacity: 0.38;
+}
+
+.igh-sortable-row.igh-drag-over-top {
+    box-shadow: inset 0 2px 0 0 var(--SmartThemeQuoteColor, #7eb6ff);
+}
+
+.igh-sortable-row.igh-drag-over-bottom {
+    box-shadow: inset 0 -2px 0 0 var(--SmartThemeQuoteColor, #7eb6ff);
+}
+
+.igh-easy-divider {
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.52;
+    padding: 4px 2px 0 2px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    margin-top: 2px;
 }
 
 .igh-add-bar {
@@ -614,6 +666,10 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     opacity: 0.6;
+}
+
+.igh-col-labels.igh-col-labels-sortable {
+    grid-template-columns: 20px minmax(130px, 1fr) minmax(200px, 2fr) auto;
 }
 
 /* ============================================================

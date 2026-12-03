@@ -742,45 +742,65 @@ function renderEasyModeSections(profile) {
 
         const rows = [];
 
-        // 1. Library items as toggleable checkboxes
-        for (const libItem of libItems) {
-            const existing = profItems.find(pi => pi.sourceId === libItem.id);
-            const isChecked = Boolean(existing);
-            const resolved = existing ? resolveProfileItem(sec.key, existing) : libItem;
-            const isCustomized = existing && existing.customized;
+        // 1. Active profile items first, in their exact output order (draggable)
+        for (const profItem of profItems) {
+            const hasLibSource = Boolean(profItem.sourceId && libItems.some(l => l.id === profItem.sourceId));
+            const resolved = resolveProfileItem(sec.key, profItem);
+            const isCustomized = hasLibSource && profItem.customized;
 
-            rows.push(`
-                <label class="igh-easy-item ${isChecked ? 'selected' : ''}">
-                    <input type="checkbox" class="igh-easy-toggle" data-section="${sec.key}" data-lib-id="${escapeHtml(libItem.id)}" ${isChecked ? 'checked' : ''}>
-                    <div class="igh-easy-item-content">
-                        <div class="igh-item-trigger-line">
-                            <span>${escapeHtml(resolved.trigger || '(No trigger)')}</span>
-                            ${isCustomized ? '<span class="igh-badge igh-badge-custom" title="Edited in Advanced mode for this profile">Customized</span>' : ''}
+            if (hasLibSource) {
+                rows.push(`
+                    <div class="igh-easy-item selected igh-sortable-row" data-section="${sec.key}" data-item-id="${escapeHtml(profItem.id)}">
+                        <span class="igh-drag-handle" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
+                        <input type="checkbox" class="igh-easy-toggle" data-section="${sec.key}" data-lib-id="${escapeHtml(profItem.sourceId)}" data-item-id="${escapeHtml(profItem.id)}" checked>
+                        <div class="igh-easy-item-content">
+                            <div class="igh-item-trigger-line">
+                                <span>${escapeHtml(resolved.trigger || '(No trigger)')}</span>
+                                ${isCustomized ? '<span class="igh-badge igh-badge-custom" title="Edited in Advanced mode for this profile">Customized</span>' : ''}
+                            </div>
+                            <div class="igh-item-action-preview">${escapeHtml(resolved.action || '(No action)')}</div>
                         </div>
-                        <div class="igh-item-action-preview">${escapeHtml(resolved.action || '(No action)')}</div>
                     </div>
-                </label>
-            `);
+                `);
+            } else {
+                rows.push(`
+                    <div class="igh-easy-item selected igh-sortable-row" data-section="${sec.key}" data-item-id="${escapeHtml(profItem.id)}">
+                        <span class="igh-drag-handle" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
+                        <div class="igh-easy-item-content">
+                            <div class="igh-item-trigger-line">
+                                <span>${escapeHtml(resolved.trigger || '(No trigger)')}</span>
+                                <span class="igh-badge igh-badge-custom">Profile Custom</span>
+                            </div>
+                            <div class="igh-item-action-preview">${escapeHtml(resolved.action || '(No action)')}</div>
+                        </div>
+                        <button type="button" class="igh-icon-btn igh-danger igh-remove-prof-item-btn" data-section="${sec.key}" data-item-id="${escapeHtml(profItem.id)}" title="Remove from profile">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `);
+            }
         }
 
-        // 2. Profile-only custom items (created in Advanced mode or orphaned from deleted library item)
-        const customOnlyItems = profItems.filter(
-            pi => !pi.sourceId || !libItems.some(l => l.id === pi.sourceId),
+        // 2. Unselected library items below
+        const unselectedLibItems = libItems.filter(
+            li => !profItems.some(pi => pi.sourceId === li.id),
         );
-        for (const customItem of customOnlyItems) {
+
+        if (profItems.length > 0 && unselectedLibItems.length > 0) {
+            rows.push(`<div class="igh-easy-divider">Available from Settings</div>`);
+        }
+
+        for (const libItem of unselectedLibItems) {
             rows.push(`
-                <div class="igh-easy-item selected">
+                <label class="igh-easy-item">
+                    <input type="checkbox" class="igh-easy-toggle" data-section="${sec.key}" data-lib-id="${escapeHtml(libItem.id)}">
                     <div class="igh-easy-item-content">
                         <div class="igh-item-trigger-line">
-                            <span>${escapeHtml(customItem.trigger || '(No trigger)')}</span>
-                            <span class="igh-badge igh-badge-custom">Profile Custom</span>
+                            <span>${escapeHtml(libItem.trigger || '(No trigger)')}</span>
                         </div>
-                        <div class="igh-item-action-preview">${escapeHtml(customItem.action || '(No action)')}</div>
+                        <div class="igh-item-action-preview">${escapeHtml(libItem.action || '(No action)')}</div>
                     </div>
-                    <button type="button" class="igh-icon-btn igh-danger igh-remove-prof-item-btn" data-section="${sec.key}" data-item-id="${escapeHtml(customItem.id)}" title="Remove from profile">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                </label>
             `);
         }
 
@@ -822,7 +842,8 @@ function renderAdvancedModeSections(profile) {
 
         const rowsHtml = profItems.length
             ? `
-                <div class="igh-col-labels">
+                <div class="igh-col-labels igh-col-labels-sortable">
+                    <span></span>
                     <span>Trigger</span>
                     <span>Action (Prompt / LoRA)</span>
                     <span></span>
@@ -832,7 +853,8 @@ function renderAdvancedModeSections(profile) {
                     const hasLibSource = Boolean(item.sourceId && libItems.some(l => l.id === item.sourceId));
                     const canReset = hasLibSource && item.customized;
                     return `
-                        <div class="igh-edit-row" data-section="${sec.key}" data-item-id="${escapeHtml(item.id)}">
+                        <div class="igh-edit-row igh-sortable-row" data-section="${sec.key}" data-item-id="${escapeHtml(item.id)}">
+                            <span class="igh-drag-handle" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
                             <input type="text" class="igh-input igh-adv-trigger" value="${escapeHtml(trigger)}" placeholder="${escapeHtml(sec.triggerPlaceholder)}">
                             <input type="text" class="igh-input igh-input-mono igh-adv-action" value="${escapeHtml(action)}" placeholder="<lora:...> keyword">
                             <div class="igh-edit-row-actions">
@@ -982,6 +1004,7 @@ function bindCustomizeEvents($pane, profile) {
     $pane.find('.igh-easy-toggle').on('change', function () {
         const secKey = $(this).data('section');
         const libId = $(this).data('lib-id');
+        const itemId = $(this).data('item-id');
         const checked = $(this).prop('checked');
         const libItem = getSettings().library[secKey].find(l => l.id === libId);
 
@@ -995,6 +1018,8 @@ function bindCustomizeEvents($pane, profile) {
                     customized: false,
                 });
             }
+        } else if (itemId) {
+            profile[secKey] = profile[secKey].filter(pi => pi.id !== itemId);
         } else {
             profile[secKey] = profile[secKey].filter(pi => pi.sourceId !== libId);
         }
@@ -1077,6 +1102,101 @@ function bindCustomizeEvents($pane, profile) {
             saveSettings();
             renderCustomizeTab();
         }
+    });
+
+    // Drag-and-drop reordering within each section (Easy & Advanced modes)
+    bindDragReorder($pane, profile);
+}
+
+function bindDragReorder($pane, profile) {
+    let dragState = null; // { section, itemId, rowEl }
+
+    const clearIndicators = () => {
+        $pane.find('.igh-sortable-row').removeClass('igh-drag-over-top igh-drag-over-bottom');
+    };
+
+    // Only arm draggable when grabbing the drag handle so text inputs remain selectable
+    $pane.find('.igh-drag-handle').on('mousedown', function () {
+        const row = this.closest('.igh-sortable-row');
+        if (row) row.draggable = true;
+    });
+
+    $pane.find('.igh-drag-handle').on('mouseup', function () {
+        const row = this.closest('.igh-sortable-row');
+        if (row) row.draggable = false;
+    });
+
+    $pane.find('.igh-sortable-row').each(function () {
+        const row = this;
+
+        row.addEventListener('dragstart', (e) => {
+            const section = row.dataset.section;
+            const itemId = row.dataset.itemId;
+            if (!section || !itemId) return;
+
+            dragState = { section, itemId, rowEl: row };
+            row.classList.add('igh-dragging');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', itemId);
+            }
+        });
+
+        row.addEventListener('dragover', (e) => {
+            if (!dragState) return;
+            if (row.dataset.section !== dragState.section) return;
+            if (row.dataset.itemId === dragState.itemId) return;
+
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+            const rect = row.getBoundingClientRect();
+            const isBottomHalf = e.clientY > rect.top + rect.height / 2;
+
+            clearIndicators();
+            row.classList.add(isBottomHalf ? 'igh-drag-over-bottom' : 'igh-drag-over-top');
+        });
+
+        row.addEventListener('dragleave', (e) => {
+            if (!row.contains(e.relatedTarget)) {
+                row.classList.remove('igh-drag-over-top', 'igh-drag-over-bottom');
+            }
+        });
+
+        row.addEventListener('drop', (e) => {
+            if (!dragState) return;
+            const targetSection = row.dataset.section;
+            const targetId = row.dataset.itemId;
+            if (targetSection !== dragState.section || targetId === dragState.itemId) return;
+
+            e.preventDefault();
+            const rect = row.getBoundingClientRect();
+            const insertAfter = e.clientY > rect.top + rect.height / 2;
+
+            const list = profile[targetSection];
+            if (!Array.isArray(list)) return;
+
+            const fromIndex = list.findIndex(item => item.id === dragState.itemId);
+            const targetIndex = list.findIndex(item => item.id === targetId);
+            if (fromIndex === -1 || targetIndex === -1) return;
+
+            const [moved] = list.splice(fromIndex, 1);
+            let insertIndex = targetIndex + (insertAfter ? 1 : 0);
+            if (fromIndex < targetIndex) insertIndex -= 1;
+            list.splice(insertIndex, 0, moved);
+
+            dragState = null;
+            clearIndicators();
+            saveSettings();
+            renderCustomizeTab();
+        });
+
+        row.addEventListener('dragend', () => {
+            row.draggable = false;
+            row.classList.remove('igh-dragging');
+            clearIndicators();
+            dragState = null;
+        });
     });
 }
 
